@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Messages{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Messages</h1>
+  <p>Browse incoming and outgoing messages and filter by status.</p>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <div class="card-title" style="margin:0">{{ messages|length }} messages</div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <select id="filter" onchange="filterMessages()" style="width:auto; padding:8px 14px;">
+        <option value="all">All</option>
+        <option value="in">Received</option>
+        <option value="out">Sent</option>
+        <option value="failed">Failed</option>
+      </select>
+      <button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear</button>
+    </div>
+  </div>
+
+  {% if messages %}
+  <div class="msg-list" id="msg-list">
+    {% for msg in messages %}
+    <div class="msg-item" data-dir="{{ msg.direction }}" data-status="{{ msg.status }}">
+      <div class="msg-dir">{% if msg.direction == 'in' %}📥{% else %}📤{% endif %}</div>
+      <div class="msg-meta">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
+          <span class="msg-contact">
+            {% if msg.direction == 'in' %}
+              From {{ msg.get('from', '?') }}
+            {% else %}
+              To {{ msg.get('to', '?') }}
+            {% endif %}
+          </span>
+          <span class="badge {% if msg.status == 'sent' %}badge-sent{% elif msg.status == 'received' %}badge-received{% else %}badge-failed{% endif %}">
+            {{ msg.status or msg.direction }}
+          </span>
+          <span style="font-size:11px; color:var(--muted); font-family:var(--mono);">
+            {{ msg.direction|upper }}
+          </span>
+        </div>
+        <div class="msg-text" style="font-size:13px; line-height:1.6;">{{ msg.text }}</div>
+      </div>
+      <div class="msg-time">{{ msg.time }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center; padding:60px; color:var(--muted); font-family:var(--mono);">
+    <div style="font-size:48px; margin-bottom:16px;">📭</div>
+    No messages yet.
+  </div>
+  {% endif %}
+</div>
+
+<script>
+function filterMessages() {
+  const filter = document.getElementById('filter').value;
+  document.querySelectorAll('.msg-item').forEach(el => {
+    const dir = el.dataset.dir;
+    const status = el.dataset.status;
+    let show = false;
+    if (filter === 'all') show = true;
+    else if (filter === 'in') show = dir === 'in';
+    else if (filter === 'out') show = dir === 'out';
+    else if (filter === 'failed') show = status === 'failed';
+    el.style.display = show ? 'flex' : 'none';
+  });
+}
+
+function clearLogs() {
+  if (!confirm('Clear all messages? This cannot be undone.')) return;
+  fetch('/api/clear-logs', {method:'POST'}).then(() => location.reload());
+}
+</script>
+{% endblock %}

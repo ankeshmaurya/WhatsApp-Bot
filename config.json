@@ -1,0 +1,51 @@
+{
+  "phone_number_id": "+14155238886",
+  "access_token": "",
+  "verify_token": "",
+  "bot_name": "SmartBot",
+  "greeting": "\ud83d\udc4b Hello! I'm SmartBot. How can I help you today?\r\n\r\nType *help* to see what I can do.",
+  "fallback": "\ud83e\udd14 I didn't understand that. Type *help* for available commands.",
+  "auto_reply_enabled": true,
+  "rules": [
+    {
+      "keyword": "hello",
+      "response": "\ud83d\udc4b Hi there! How can I assist you today?"
+    },
+    {
+      "keyword": "hi",
+      "response": "\ud83d\udc4b Hey! What can I do for you?"
+    },
+    {
+      "keyword": "help",
+      "response": "\ud83d\udccb *Available Commands:*\n\n\u2022 *hello* - Greeting\n\u2022 *hours* - Business hours\n\u2022 *contact* - Contact info\n\u2022 *price* - Pricing info\n\u2022 *bye* - Goodbye"
+    },
+    {
+      "keyword": "hours",
+      "response": "\ud83d\udd50 *Business Hours:*\nMon-Fri: 9AM - 6PM\nSat: 10AM - 4PM\nSun: Closed"
+    },
+    {
+      "keyword": "contact",
+      "response": "\ud83d\udcde *Contact Us:*\nEmail: info@example.com\nPhone: +1-800-EXAMPLE\nWebsite: www.example.com"
+    },
+    {
+      "keyword": "price",
+      "response": "\ud83d\udcb0 *Our Pricing:*\nBasic: $9/mo\nPro: $29/mo\nEnterprise: Contact us"
+    },
+    {
+      "keyword": "bye",
+      "response": "\ud83d\udc4b Goodbye! Have a great day! \ud83d\ude0a"
+    },
+    {
+      "keyword": "thanks",
+      "response": "\ud83d\ude0a You're welcome! Is there anything else I can help you with?"
+    },
+    {
+      "keyword": "name",
+      "response": "I am WhatsApp Bot"
+    },
+    {
+      "keyword": "god",
+      "response": "god bless you"
+    }
+  ]
+}

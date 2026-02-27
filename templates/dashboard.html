@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+
+{% block head %}
+<style>
+  .activity-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 60px;
+    margin-top: 12px;
+  }
+  .bar {
+    flex: 1;
+    background: var(--green);
+    border-radius: 4px 4px 0 0;
+    opacity: 0.7;
+    min-height: 4px;
+    animation: growBar 1s ease-out;
+  }
+  @keyframes growBar { from { height: 4px !important; } }
+  .webhook-box {
+    background: var(--bg);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .copy-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    transition: color 0.2s;
+  }
+  .copy-btn:hover { color: var(--green); }
+  .recent-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Overview</h1>
+  <p>Track messages, rules, and webhook status at a glance.</p>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-value" data-stat="total">{{ stats.total }}</div>
+    <div class="stat-label">Total</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" data-stat="received">{{ stats.received }}</div>
+    <div class="stat-label">Received</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" data-stat="sent">{{ stats.sent }}</div>
+    <div class="stat-label">Auto-replies sent</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-value" data-stat="failed">{{ stats.failed }}</div>
+    <div class="stat-label">Failed sends</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Webhook Setup -->
+  <div class="card">
+    <div class="card-title">Webhook URL</div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
+      Use this URL in your Meta webhook configuration. Your verify token is set in Settings.
+    </p>
+    <div class="webhook-box">
+      <span id="webhook-url">http://your-domain.com/webhook</span>
+      <button class="copy-btn" onclick="copyWebhook()" title="Copy">📋</button>
+    </div>
+    <div style="margin-top:12px; font-size:12px; color:var(--muted); font-family:var(--mono);">
+      Subscribe to: <span style="color:var(--green)">messages</span>
+    </div>
+
+    <div style="margin-top:20px;">
+      <div class="card-title">Test reply</div>
+      <div class="test-panel">
+        <div style="display:flex; gap:10px;">
+          <input type="text" id="test-input" placeholder="Type a message…" style="flex:1">
+          <button class="btn btn-primary btn-sm" onclick="testReply()">Run</button>
+        </div>
+        <div class="test-output empty" id="test-output">The response will show up here.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Status -->
+  <div class="card">
+    <div class="card-title">Rules</div>
+    <div style="font-size:13px; color:var(--muted); margin-bottom:14px; font-family:var(--mono);">{{ config.rules|length }} active</div>
+    <div style="display:flex; flex-direction:column; gap:8px; max-height:280px; overflow-y:auto;">
+      {% for rule in config.rules %}
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:var(--surface2); border-radius:8px; border:1px solid var(--border);">
+        <span class="kw-badge">{{ rule.keyword }}</span>
+        <span style="font-size:12px; color:var(--muted); font-family:var(--mono); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+          {{ rule.response[:50] }}{% if rule.response|length > 50 %}…{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="mt-16">
+      <a href="/rules" class="btn btn-ghost btn-sm">Manage rules</a>
+    </div>
+
+    <div style="margin-top:20px; padding-top:20px; border-top:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+        <span style="color:var(--muted);">Auto-replies</span>
+        <span class="{% if config.auto_reply_enabled %}text-ok{% else %}text-bad{% endif %}" style="font-weight:700;">
+          {% if config.auto_reply_enabled %}Enabled{% else %}Disabled{% endif %}
+        </span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; margin-top:8px;">
+        <span style="color:var(--muted);">Bot name</span>
+        <span style="font-family:var(--mono); color:var(--text);">{{ config.bot_name }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Messages -->
+<div class="card">
+  <div class="recent-header">
+    <div class="card-title" style="margin-bottom:0">Recent messages</div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a href="/logs" class="btn btn-ghost btn-sm">View all</a>
+      <button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear</button>
+    </div>
+  </div>
+  {% if messages %}
+  <div class="msg-list">
+    {% for msg in messages[:20] %}
+    <div class="msg-item">
+      <div class="msg-dir">{% if msg.direction == 'in' %}📥{% else %}📤{% endif %}</div>
+      <div class="msg-meta">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
+          <span class="msg-contact">
+            {% if msg.direction == 'in' %}{{ msg.get('from', '?') }}{% else %}→ {{ msg.get('to', '?') }}{% endif %}
+          </span>
+          <span class="badge {% if msg.status == 'sent' %}badge-sent{% elif msg.status == 'received' %}badge-received{% else %}badge-failed{% endif %}">
+            {{ msg.status or msg.direction }}
+          </span>
+        </div>
+        <div class="msg-text">{{ msg.text }}</div>
+      </div>
+      <div class="msg-time">{{ msg.time }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center; padding:40px; color:var(--muted); font-family:var(--mono); font-size:14px;">
+    No messages yet.
+  </div>
+  {% endif %}
+</div>
+
+<script>
+function copyWebhook() {
+  const url = document.getElementById('webhook-url').textContent;
+  navigator.clipboard.writeText(url).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✅';
+    setTimeout(() => btn.textContent = '📋', 2000);
+  });
+}
+
+function testReply() {
+  const input = document.getElementById('test-input').value;
+  const output = document.getElementById('test-output');
+  if (!input.trim()) return;
+  output.textContent = 'Working…';
+  output.classList.remove('empty');
+  fetch('/api/test-reply', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({text: input})
+  }).then(r=>r.json()).then(d => {
+    output.textContent = d.reply;
+  }).catch(() => {
+    output.textContent = 'Could not reach the server.';
+  });
+}
+
+document.getElementById('test-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') testReply();
+});
+
+function clearLogs() {
+  if (!confirm('Clear all messages?')) return;
+  fetch('/api/clear-logs', {method:'POST'}).then(() => location.reload());
+}
+
+// Set real webhook URL
+const loc = window.location;
+document.getElementById('webhook-url').textContent = loc.origin + '/webhook';
+</script>
+{% endblock %}

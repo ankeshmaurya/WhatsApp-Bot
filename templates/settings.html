@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Settings</h1>
+  <p>Manage your WhatsApp Cloud API credentials and bot behavior.</p>
+</div>
+
+{% if msg %}
+<div class="alert {% if '❌' in msg %}error{% endif %}">{{ msg }}</div>
+{% endif %}
+
+<form method="POST">
+  <div class="grid-2">
+    <!-- API Credentials -->
+    <div class="card">
+      <div class="card-title">API credentials</div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:18px; font-family:var(--mono);">
+        Find these in Meta Developers: WhatsApp → API Setup
+      </p>
+      <div class="form-group">
+        <label>Phone Number ID</label>
+        <input type="text" name="phone_number_id" value="{{ config.phone_number_id }}" placeholder="1234567890123456">
+      </div>
+      <div class="form-group">
+        <label>Access token</label>
+        <input type="password" name="access_token" value="{{ config.access_token }}" placeholder="EAABsb...">
+        <div style="font-size:11px; color:var(--muted); margin-top:6px; font-family:var(--mono);">
+          For production, use a permanent token from System Users.
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Webhook verify token</label>
+        <input type="text" name="verify_token" value="{{ config.verify_token }}" placeholder="MY_SECRET_TOKEN">
+        <div style="font-size:11px; color:var(--muted); margin-top:6px; font-family:var(--mono);">
+          Any random string. Use the same value in your Meta webhook configuration.
+        </div>
+      </div>
+    </div>
+
+    <!-- Bot Settings -->
+    <div class="card">
+      <div class="card-title">Bot settings</div>
+      <div class="form-group">
+        <label>Bot name</label>
+        <input type="text" name="bot_name" value="{{ config.bot_name }}" placeholder="SmartBot">
+      </div>
+      <div class="form-group">
+        <label>Greeting message</label>
+        <textarea name="greeting" rows="3" placeholder="Welcome message for new users...">{{ config.greeting }}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Fallback message</label>
+        <textarea name="fallback" rows="2" placeholder="Message when no rule matches...">{{ config.fallback }}</textarea>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Auto-replies</div>
+          <div class="toggle-desc">Reply automatically to incoming messages</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" name="auto_reply_enabled" {% if config.auto_reply_enabled %}checked{% endif %}>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Setup Guide -->
+  <div class="card">
+    <div class="card-title">Setup checklist</div>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:20px; margin-top:4px;">
+      <div style="text-align:center; padding:20px 10px;">
+        <div style="font-size:32px; margin-bottom:10px;">1️⃣</div>
+        <div style="font-weight:700; font-size:13px; margin-bottom:6px;">Create a Meta app</div>
+        <div style="font-size:12px; color:var(--muted); font-family:var(--mono);">Create a Business app and add the WhatsApp product.</div>
+      </div>
+      <div style="text-align:center; padding:20px 10px;">
+        <div style="font-size:32px; margin-bottom:10px;">2️⃣</div>
+        <div style="font-weight:700; font-size:13px; margin-bottom:6px;">Get credentials</div>
+        <div style="font-size:12px; color:var(--muted); font-family:var(--mono);">Copy your Phone Number ID and generate an access token.</div>
+      </div>
+      <div style="text-align:center; padding:20px 10px;">
+        <div style="font-size:32px; margin-bottom:10px;">3️⃣</div>
+        <div style="font-weight:700; font-size:13px; margin-bottom:6px;">Configure webhook</div>
+        <div style="font-size:12px; color:var(--muted); font-family:var(--mono);">Set the callback URL to your domain + /webhook and enter the verify token.</div>
+      </div>
+      <div style="text-align:center; padding:20px 10px;">
+        <div style="font-size:32px; margin-bottom:10px;">4️⃣</div>
+        <div style="font-weight:700; font-size:13px; margin-bottom:6px;">Test and launch</div>
+        <div style="font-size:12px; color:var(--muted); font-family:var(--mono);">Add test numbers, send a message, and check the Overview page.</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; gap:12px;">
+    <button type="submit" class="btn btn-primary">Save changes</button>
+    <a href="/" class="btn btn-ghost">Cancel</a>
+  </div>
+</form>
+{% endblock %}

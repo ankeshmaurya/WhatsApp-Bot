@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Send Message{% endblock %}
+
+{% block head %}
+<style>
+  .preview-bubble {
+    background: var(--green);
+    color: #ffffff;
+    border-radius: 16px 16px 4px 16px;
+    padding: 14px 18px;
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: 340px;
+    min-height: 50px;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .preview-bubble.empty { background: rgba(15, 23, 42, 0.04); color: var(--muted); font-style:italic; border: 1px dashed var(--border); }
+  .phone-mockup {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .phone-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .avatar {
+    width: 36px; height: 36px;
+    background: var(--green);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    color: #0a0f0d;
+    font-weight: 700;
+  }
+  .template-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .template-pill {
+    padding: 6px 14px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text);
+  }
+  .template-pill:hover { border-color: var(--green); color: var(--green); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Send</h1>
+  <p>Send a WhatsApp message from your business number.</p>
+</div>
+
+{% if msg %}
+<div class="alert {% if '❌' in msg or 'Failed' in msg %}error{% endif %}">{{ msg }}</div>
+{% endif %}
+
+<div class="grid-2">
+  <div>
+    <!-- Quick Templates -->
+    <div class="card">
+      <div class="card-title">Templates</div>
+      <div class="template-pills">
+        <button class="template-pill" onclick="insertTemplate('Hi! How can I help today?')" type="button">Greeting</button>
+        <button class="template-pill" onclick="insertTemplate('Thanks — we’ve received your request and will get back to you shortly.')" type="button">Confirmation</button>
+        <button class="template-pill" onclick="insertTemplate('Thanks! We’re on it. I’ll share an update shortly.')" type="button">In progress</button>
+        <button class="template-pill" onclick="insertTemplate('Sorry about that — something went wrong on our side. Please try again in a few minutes.')" type="button">Error</button>
+        <button class="template-pill" onclick="insertTemplate('A support representative will reach out soon.')" type="button">Support</button>
+        <button class="template-pill" onclick="insertTemplate('Thank you! Your order is confirmed.')" type="button">Order</button>
+        <button class="template-pill" onclick="insertTemplate('Reminder: your appointment is scheduled for tomorrow at 10:00 AM.')" type="button">Reminder</button>
+        <button class="template-pill" onclick="insertTemplate('Thanks for reaching out. How can we help?')" type="button">Welcome</button>
+      </div>
+    </div>
+
+    <!-- Send Form -->
+    <div class="card">
+      <div class="card-title">Compose</div>
+      <form method="POST" id="send-form">
+        <div class="form-group">
+          <label>Recipient number</label>
+          <input type="text" name="to" id="recipient" placeholder="919876543210" required
+            style="font-family:var(--mono);">
+          <div style="font-size:11px; color:var(--muted); margin-top:6px; font-family:var(--mono);">
+            Use country code + number, without a + sign. Example: 919876543210
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Message</label>
+          <textarea name="text" id="msg-text" rows="5" placeholder="Write your message…" required
+            oninput="updatePreview()"></textarea>
+          <div style="font-size:11px; color:var(--muted); margin-top:6px; font-family:var(--mono);">
+            Formatting: *bold*, _italic_, ~strikethrough~
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Send message</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Live Preview -->
+  <div>
+    <div class="card">
+      <div class="card-title">Preview</div>
+      <div class="phone-mockup">
+        <div class="phone-header">
+          <div class="avatar">{{ config.bot_name[0] }}</div>
+          <div>
+            <div style="font-weight:700; font-size:14px;">{{ config.bot_name }}</div>
+            <div style="font-size:11px; color:var(--muted); font-family:var(--mono);">WhatsApp Business</div>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end;">
+          <div id="preview-bubble" class="preview-bubble empty">Your message preview will appear here.</div>
+        </div>
+        <div style="text-align:right; font-size:11px; color:var(--muted); font-family:var(--mono);">
+          Now · ✓✓
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">API status</div>
+      <div style="font-size:13px; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; justify-content:space-between; padding:10px 12px; background:var(--surface2); border-radius:8px;">
+          <span style="color:var(--muted);">Phone Number ID</span>
+          <span class="{% if config.phone_number_id != 'YOUR_PHONE_NUMBER_ID' %}text-ok{% else %}text-bad{% endif %}" style="font-family:var(--mono); font-size:12px;">
+            {% if config.phone_number_id != 'YOUR_PHONE_NUMBER_ID' %}✓ Configured{% else %}Not set{% endif %}
+          </span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:10px 12px; background:var(--surface2); border-radius:8px;">
+          <span style="color:var(--muted);">Access Token</span>
+          <span class="{% if config.access_token != 'YOUR_ACCESS_TOKEN' %}text-ok{% else %}text-bad{% endif %}" style="font-family:var(--mono); font-size:12px;">
+            {% if config.access_token != 'YOUR_ACCESS_TOKEN' %}✓ Configured{% else %}Not set{% endif %}
+          </span>
+        </div>
+        {% if config.phone_number_id == 'YOUR_PHONE_NUMBER_ID' or config.access_token == 'YOUR_ACCESS_TOKEN' %}
+        <a href="/settings" class="btn btn-ghost btn-sm" style="text-align:center; justify-content:center;">Open settings</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updatePreview() {
+  const text = document.getElementById('msg-text').value;
+  const bubble = document.getElementById('preview-bubble');
+  if (text.trim()) {
+    bubble.textContent = text;
+    bubble.classList.remove('empty');
+  } else {
+    bubble.textContent = 'Your message preview will appear here.';
+    bubble.classList.add('empty');
+  }
+}
+
+function insertTemplate(text) {
+  const ta = document.getElementById('msg-text');
+  ta.value = text;
+  updatePreview();
+  ta.focus();
+}
+</script>
+{% endblock %}
